@@ -15,7 +15,8 @@ This repo is where skills are written and edited. Skills are invoked as `core-ag
   - `type` — `hero` or `atomic`.
   - `description` — starts with "Use when…" and states the trigger condition, not the workflow.
 - Skill text is written in ASD-STE100 Strict (see the Check section).
-- `hero` skills are the only place that chains skills, runs loops (fail → debug → re-check), interprets `mode`, and chooses artifact paths. Heroes reference other skills by qualified name (`core-agentic:replan`, `superpowers:writing-plans`), never by file path.
+- `hero` skills are the only place that chains skills, runs loops (fail → debug → re-check), interprets `mode`, and chooses artifact paths. Heroes reference other skills by qualified name (`core-agentic:replan`, `superpowers:writing-plans`), never by file path. Exception: a cloud hero can also give the relative path of a `core-agentic` skill, because the plugin is not installed in a cloud run.
+- Cloud heroes (`issue-builder`, `pr-reviewer`) run without a user. They must not need skills from other sources (`superpowers`, `asd-ste100`).
 - `atomic` skills:
   - do one job;
   - may ask the user questions only about their own job;
@@ -44,20 +45,22 @@ A hero passes every input by its contract name and reads the output file, not th
 | Skill | Type | Purpose |
 |---|---|---|
 | `dotnet-solution-architect` | hero | Raw .NET requirement → spec, plan, TDD implementation, verification, review, merge |
+| `issue-builder` | hero | Cloud: labeled GitHub issue → pull request, or a question on the issue |
+| `pr-reviewer` | hero | Cloud: pull request → one review comment with a verdict |
 | `dictation-spec-writer` | atomic | Restructure a dictated/unstructured dump into a draft requirements doc |
 | `decision-recorder` | atomic | Record an architecture/technical decision with its rationale |
 | `replan` | atomic | Final review pass of a drafted plan against spec and decisions |
 | `hard-verification-gate` | atomic | Run build, tests, architecture rules, container check; write a PASS/FAIL report |
-| `reviewer-micro` | atomic | Staged C# diff: syntax, null safety, async/await, allocations |
-| `reviewer-macro` | atomic | Staged C# diff: layer boundaries and structural rules |
-| `reviewer-ops` | atomic | Staged diff: OWASP-class issues, Docker non-root, NuGet dependency/license risk |
+| `reviewer-micro` | atomic | Staged diff, any language: null safety, error handling, async, resources, allocations |
+| `reviewer-macro` | atomic | Staged diff, any language: module and layer boundaries, dependency direction |
+| `reviewer-ops` | atomic | Staged diff: OWASP-class issues, CI and Docker safety, dependency/license risk |
 
 ## Check
 
 Run from the repo root after changing any atomic skill. The output must be empty:
 
 ```bash
-P='superpowers:|core-agentic:|Stage [0-9]|orchestrator|pipeline|\bmode\b|dotnet-solution-architect|dictation-spec-writer|hard-verification-gate|decision-recorder|replan|reviewer-(micro|macro|ops)'
+P='superpowers:|core-agentic:|Stage [0-9]|orchestrator|pipeline|\bmode\b|dotnet-solution-architect|dictation-spec-writer|hard-verification-gate|decision-recorder|replan|reviewer-(micro|macro|ops)|issue-builder|pr-reviewer'
 for f in $(grep -l '^type: atomic' skills/*/SKILL.md); do grep -nHE "$P" "$f" | grep -vE ':[0-9]+:name: '; done
 ```
 

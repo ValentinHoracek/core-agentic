@@ -1,7 +1,7 @@
 ---
 name: reviewer-ops
 type: atomic
-description: Use when a staged diff needs a focused review for OWASP-class security issues, Docker non-root safety, and NuGet dependency/license risk
+description: Use when a staged diff needs a focused review for OWASP-class security issues, Docker non-root safety, and dependency/license risk
 ---
 
 # Reviewer: Ops
@@ -32,19 +32,20 @@ This skill reviews a staged diff for security and operational concerns only. Lin
   - secrets or credentials in code
   - insecure deserialization
   - missing auth checks on new endpoints
+- CI and infrastructure files: permissions that are too wide, actions or images without a fixed version, and secrets that a log can show.
 - Docker: a new or changed `Dockerfile` that does one of these things:
   - It runs as root and not as a non-root user.
   - It exposes ports that are not necessary.
   - It puts secrets into image layers.
-- NuGet dependencies: flag each new package reference in these cases:
+- Dependencies (for example, NuGet, npm, or PyPI): flag each new package reference in these cases:
   - The package is not familiar.
   - Its license is restrictive or viral for this codebase (for example, AGPL).
   - It does the same job as an existing dependency.
 
 ## Process
 
-1. Read the staged diff (`git diff --staged` in `directory`). Read enough of `spec` to understand the intent. Keep the total context below approximately 2,000 tokens.
-2. Examine each changed file against the Review Scope categories. Look carefully at new handling of external input, at changes to `Dockerfile` or `docker-compose.yml`, and at new package references in `.csproj` files.
+1. Read the staged diff (`git diff --staged` in `directory`). Read the full diff. Read only the parts of `spec` that you need to understand the intent.
+2. Examine each changed file against the Review Scope categories. Look carefully at new handling of external input and at changes to `Dockerfile` or `docker-compose.yml`. Look also at new package references in manifest files (for example, `.csproj` or `package.json`).
 3. Do not propose fixes for issues outside this scope.
 4. Set the verdict:
    - `pass`: no findings, or only `minor` findings.
@@ -58,7 +59,7 @@ This skill reviews a staged diff for security and operational concerns only. Lin
   "findings": [
     {
       "severity": "blocker | major | minor",
-      "file": "relative/path.cs",
+      "file": "relative/path.ext",
       "line": 42,
       "issue": "one-sentence description of the problem",
       "recommendation": "one-sentence description of the fix"

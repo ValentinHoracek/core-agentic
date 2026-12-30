@@ -1,14 +1,14 @@
 ---
 name: reviewer-micro
 type: atomic
-description: Use when a staged C# diff needs a focused review for Roslyn-level syntax issues, null safety, async/await correctness, and unnecessary allocations
+description: Use when a staged diff in any language needs a focused line-level review for null safety, error handling, async correctness, resource use, and allocations
 ---
 
 # Reviewer: Micro
 
 ## Overview
 
-This skill reviews a staged C# diff for line-level code quality only. Architecture, layering, security, and operations are out of scope. The skill is read-only. It never edits code.
+This skill reviews a staged diff for line-level code quality only. Architecture, layering, security, and operations are out of scope. The skill is read-only. It never edits code.
 
 ## Contract
 
@@ -21,19 +21,25 @@ This skill reviews a staged C# diff for line-level code quality only. Architectu
 
 ## When to Use
 
-- A staged C# diff needs a line-level code quality review.
+- A staged diff needs a line-level code quality review.
 - The scope is narrow on purpose. Do not write findings about architecture, layering, security, or licensing, even if you see a problem.
 
 ## Review Scope
 
-- Null safety: missing null checks, incorrect nullable annotations, and dereferences without a guard.
-- Async/await: `async void`, missing `ConfigureAwait` where it applies, blocking calls (`.Result`, `.Wait()`) on async code, and tasks that nothing observes.
-- Allocations: boxing that is not necessary, LINQ in hot paths, and large object allocations that you can avoid.
-- Other issues that Roslyn can find: unused variables or usings, and patterns that an analyzer flags.
+Apply the categories that exist in the language of each changed file:
+
+- Null safety: missing checks for null, `None`, or `undefined`, incorrect type annotations, and access without a guard.
+- Error handling: errors that the code hides, and a catch that is too wide.
+- Async and concurrency: blocking calls in async code, tasks or promises that nothing awaits, and shared state without protection.
+- Resources: files, connections, or processes that the code does not close.
+- Allocations: work in a hot path that is not necessary, and large copies that you can avoid.
+- Other issues that a compiler, linter, or analyzer of that language finds: unused variables or imports, and unreachable code.
+
+Additional checks for C#: `async void`, `.Result` or `.Wait()` on async code, missing `ConfigureAwait` where it applies, boxing, and LINQ in hot paths.
 
 ## Process
 
-1. Read the staged diff (`git diff --staged` in `directory`). Read enough of `spec` to understand the intent. Keep the total context below approximately 2,000 tokens.
+1. Read the staged diff (`git diff --staged` in `directory`). Read the full diff. Read only the parts of `spec` that you need to understand the intent.
 2. Examine each changed line that is in scope (see Review Scope). For each issue, record the exact file and line number from the diff.
 3. Do not propose fixes for issues outside this scope.
 4. Set the verdict:
@@ -48,7 +54,7 @@ This skill reviews a staged C# diff for line-level code quality only. Architectu
   "findings": [
     {
       "severity": "blocker | major | minor",
-      "file": "relative/path.cs",
+      "file": "relative/path.ext",
       "line": 42,
       "issue": "one-sentence description of the problem",
       "recommendation": "one-sentence description of the fix"
